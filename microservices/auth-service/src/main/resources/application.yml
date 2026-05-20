@@ -1,0 +1,26 @@
+server:
+  port: 8081
+
+spring:
+  datasource:
+    url: jdbc:h2:file:/app/data/authdb
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    database-platform: org.hibernate.dialect.H2Dialect
+  h2:
+    console:
+      enabled: false
+  # Disable Spring Security's default form-login and basic-auth prompts.
+  # The service is stateless REST; security is configured in SecurityConfig.
+  security:
+    user:
+      name: disabled
+
+jwt:
+  secret: ${JWT_SECRET:default-secret-change-in-production}
+  expiration: 86400000

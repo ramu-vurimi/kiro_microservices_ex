@@ -1,0 +1,103 @@
+There are two ways to run the application — with Docker Compose (recommended, runs everything together) or locally for development.
+
+Option 1: Docker Compose (full stack)
+Prerequisites: Docker Desktop installed and running.
+
+1. Create your .env file:
+
+cd microservices
+cp .env.example .env
+Edit .env and set a real secret:
+
+JWT_SECRET=my-super-secret-key-at-least-32-chars
+2. Start everything:
+
+cd microservices
+docker compose up --build
+This starts Kafka, then all 6 services in dependency order. First build takes a few minutes (Maven downloads dependencies inside Docker).
+
+3. Access the services:
+
+Service	URL
+API Gateway	http://localhost:8080
+Auth Service	http://localhost:8081
+Product Service	http://localhost:8082
+Inventory Service	http://localhost:8083
+Order Service	http://localhost:8084
+Notification Service	http://localhost:8085
+4. Start the Angular frontend (in a separate terminal):
+
+cd frontend
+npm install
+npm start
+Frontend runs at http://localhost:4200 and talks to the gateway at port 8080.
+
+Option 2: Local development (without Docker)
+You'll need Kafka running locally. The easiest way is to run just Kafka in Docker while running the services with Maven.
+
+1. Start Kafka only:
+
+cd microservices
+docker compose up kafka
+2. Set the JWT secret (PowerShell):
+
+$env:JWT_SECRET = "my-super-secret-key-at-least-32-chars"
+3. Start each service in separate terminals (order matters — shared-events must be installed first):
+
+# Terminal 1 — install shared library first
+cd microservices
+mvn install -pl shared/events
+
+# Terminal 2 — auth-service
+cd microservices/auth-service
+mvn spring-boot:run
+
+# Terminal 3 — product-service
+cd microservices/product-service
+mvn spring-boot:run
+
+# Terminal 4 — inventory-service
+cd microservices/inventory-service
+mvn spring-boot:run
+
+# Terminal 5 — order-service
+cd microservices/order-service
+mvn spring-boot:run
+
+# Terminal 6 — notification-service
+cd microservices/notification-service
+mvn spring-boot:run
+
+# Terminal 7 — api-gateway
+cd microservices/api-gateway
+mvn spring-boot:run
+Note: When running locally, the services try to connect to kafka:9092 (the Docker hostname). Override this with an environment variable:
+
+$env:KAFKA_BOOTSTRAP_SERVERS = "localhost:9092"
+Set this before starting each Kafka-dependent service.
+
+Quick smoke test
+Once everything is running, try this sequence:
+
+# 1. Register a user
+curl -X POST http://localhost:8080/api/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin","email":"admin@example.com","password":"password123"}'
+
+# 2. Login and grab the token from the response
+curl -X POST http://localhost:8080/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin","password":"password123"}'
+Then use the returned token in subsequent requests as Authorization: Bearer <token>.
+
+Stopping
+
+# Stop and remove containers (keeps volumes/data)
+docker compose down
+
+# Stop and wipe all data
+docker compose down -v
+
+
+docker compose build --no-cache auth-service
+docker compose up

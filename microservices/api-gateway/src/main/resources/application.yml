@@ -1,0 +1,51 @@
+spring:
+  application:
+    name: api-gateway
+
+  # Spring Cloud Gateway is reactive — disable Spring MVC auto-configuration
+  # Disable Spring Security auto-configuration — auth is handled by custom GatewayFilters
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.security.reactive.ReactiveSecurityAutoConfiguration
+      - org.springframework.boot.autoconfigure.security.reactive.ReactiveUserDetailsServiceAutoConfiguration
+
+  main:
+    web-application-type: reactive
+
+  # Global CORS configuration for Spring Cloud Gateway
+  cloud:
+    gateway:
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins:
+              - "http://localhost:4200"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - PATCH
+              - DELETE
+              - OPTIONS
+            allowedHeaders:
+              - "*"
+            exposedHeaders:
+              - Authorization
+            allowCredentials: true
+            maxAge: 3600
+
+server:
+  port: 8080
+
+jwt:
+  # Injected from the JWT_SECRET environment variable at runtime.
+  # Must match the secret used by auth-service to sign tokens.
+  secret: ${JWT_SECRET}
+  # Token validity in milliseconds (default: 24 hours)
+  expiration: 86400000
+
+logging:
+  level:
+    root: INFO
+    com.example.gateway: DEBUG
+    org.springframework.cloud.gateway: DEBUG
